@@ -60,9 +60,10 @@
     const base = appBase();
     const cp = `${base}runner/tools.jar:${base}runner/harness.jar`;
     const t0 = performance.now();
-    await cheerpjRunMain("Harness", cp, "web", `/str/${id}/`, `/files/jj/${id}/`, String(inputs.length), String(opts.timeout || 4000));
+    const exit = await cheerpjRunMain("Harness", cp, "web", `/str/${id}/`, `/files/jj/${id}/`, String(inputs.length), String(opts.timeout || 4000));
     firstRun = false;
     const blob = await cjFileBlob(`/files/jj/${id}/report.txt`);
+    if (!blob) throw new Error("The Java runtime stopped before finishing (exit code " + exit + "). Try again, or reload the page.");
     const text = await blob.text();
     const res = { compileError: null, cases: [], wall: Math.round(performance.now() - t0) };
     for (const line of text.split("\n")) {
