@@ -70,9 +70,13 @@ function render() {
   }).join("");
   document.querySelectorAll(".co").forEach(el => el.onclick = () => { const c = +el.dataset.co; state.co = state.co === c ? 0 : c; render(); });
 
-  const allTags = [...new Set(P.flatMap(p => p.tags))].sort();
-  document.getElementById("tags").innerHTML = allTags.map(t => `<span class="tag ${state.tags.has(t) ? "on" : ""}">${esc(t)}</span>`).join("");
-  document.querySelectorAll(".tag").forEach(el => el.onclick = () => { const t = el.textContent; state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); render(); });
+  const count = {}; P.forEach(p => p.tags.forEach(t => count[t] = (count[t] || 0) + 1));
+  const allTags = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b));
+  const shown = state.allTags ? allTags : allTags.slice(0, 18).concat([...state.tags].filter(t => allTags.indexOf(t) >= 18));
+  document.getElementById("tags").innerHTML = shown.map(t => `<span class="tag ${state.tags.has(t) ? "on" : ""}" data-tag="${esc(t)}">${esc(t)} <span class="sub">${count[t]}</span></span>`).join("") +
+    `<span class="tag" id="moreTags">${state.allTags ? "show fewer" : `+${allTags.length - 18} more topics`}</span>`;
+  document.querySelectorAll(".tag[data-tag]").forEach(el => el.onclick = () => { const t = el.dataset.tag; state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); render(); });
+  document.getElementById("moreTags").onclick = () => { state.allTags = !state.allTags; render(); };
 
   const q = document.getElementById("q").value.trim().toLowerCase();
   const fd = document.getElementById("fDiff").value, fs = document.getElementById("fSource").value, fst = document.getElementById("fStatus").value;
