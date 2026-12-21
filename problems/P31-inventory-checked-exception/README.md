@@ -4,7 +4,7 @@ title: Inventory: Checked Exceptions and throws
 difficulty: Medium
 co: 2
 module: B · Book: Error Handling
-tags: Checked exceptions, Custom exception, Map
+tags: Checked exceptions, Custom exceptions, Map
 book: Ch 6 · Checked and Unchecked Exceptions (p.177), Throwing Exceptions (p.178)
 samples: 1
 ---

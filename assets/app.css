@@ -148,12 +148,12 @@ textarea.box { width: 100%; resize: vertical; color: var(--text); outline: none;
 .navprob a:hover { color: var(--text); text-decoration: none; }
 
 /* learn */
-.learn { display: grid; grid-template-columns: 270px 1fr; gap: 22px; }
+.learn { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 22px; }
 .toc { position: sticky; top: 70px; align-self: start; max-height: calc(100vh - 90px); overflow: auto; }
 .toc a { display: block; padding: 7px 12px; border-radius: 8px; color: var(--muted); font-size: 14px; }
 .toc a.on, .toc a:hover { color: var(--text); background: var(--panel2); text-decoration: none; }
 .toc .num { color: var(--faint); font-family: "JetBrains Mono"; font-size: 12px; margin-right: 6px; }
-.lesson { max-width: 820px; }
+.lesson { max-width: 820px; min-width: 0; }
 .lesson h1 { font-size: 30px; margin: 0 0 8px; }
 .lesson h2 { margin-top: 30px; font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
 .lesson .meta { color: var(--muted); font-size: 14px; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
