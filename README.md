@@ -40,7 +40,7 @@ problems/P01-…/solution/Main.java                 reference solution
 problems/P01-…/tests/N.in, N.out                  test cases
 learn/NN-*.md                                     study notes
 judge/Harness.java                                the judge (browser + CLI + build)
-runner/tools.jar, runner/harness-v2.jar              javac 8 and the compiled judge for the browser
+runner/tools.jar, runner/harness-v3.jar              javac 8 and the compiled judge for the browser
 data/problems.js, data/lessons.js                 generated: do not edit
 ```
 
@@ -53,7 +53,7 @@ data/problems.js, data/lessons.js                 generated: do not edit
 If you change `judge/Harness.java`, rebuild the browser jar:
 
 ```bash
-javac --release 8 -d /tmp/h judge/Harness.java && jar cf runner/harness-v2.jar -C /tmp/h .
+javac --release 8 -d /tmp/h judge/Harness.java && jar cf runner/harness-v3.jar -C /tmp/h .
 ```
 
 ## Notes

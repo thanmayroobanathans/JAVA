@@ -38,6 +38,7 @@ public class Harness {
 
     public static void main(String[] args) throws Exception {
         if (args.length >= 1 && args[0].equals("web")) {
+            LOG = args.length > 5 && args[5].equals("log");
             web(args[1], args[2], Integer.parseInt(args[3]), Long.parseLong(args[4]));
         } else if (args.length >= 2 && args[0].equals("cli")) {
             boolean ref = args.length > 2 && args[2].equals("--solution");
@@ -71,14 +72,18 @@ public class Harness {
         os.write(readPath(srcPrefix + "Main.java"));
         os.close();
         StringBuilder rep = new StringBuilder();
+        log("source copied (" + main.length() + " bytes), compiling");
         String compileMsg = compile(main, classes);
+        log(compileMsg == null ? "compiled OK" : "compile error");
         if (compileMsg != null) {
             rep.append("COMPILE ERROR ").append(b64(compileMsg)).append('\n');
         } else {
             rep.append("COMPILE OK -\n");
             for (int i = 0; i < n; i++) {
                 byte[] in = readPath(srcPrefix + i + ".in");
+                log("case " + i + " start");
                 Result r = runOnce(classes, in, timeout);
+                log("case " + i + " " + r.status + " in " + r.millis + " ms");
                 rep.append("CASE ").append(i).append(' ').append(r.status).append(' ')
                    .append(r.millis).append(' ').append(b64(r.out)).append(' ')
                    .append(b64(r.err)).append('\n');
@@ -89,6 +94,9 @@ public class Harness {
         w.write(rep.toString());
         w.close();
     }
+
+    static boolean LOG = false;
+    static void log(String m) { if (LOG) { REAL_ERR.println("[judge] " + m); REAL_ERR.flush(); } }
 
     static byte[] readPath(String path) throws IOException {
         InputStream in;
@@ -306,7 +314,9 @@ public class Harness {
             Thread t = new Thread(group, new Runnable() {
                 public void run() {
                     try {
+                        log("loading Main");
                         Class<?> c = loader.loadClass("Main");
+                        log("invoking main");
                         Method main = c.getMethod("main", String[].class);
                         main.invoke(null, (Object) new String[0]);
                     } catch (InvocationTargetException e) {
@@ -322,6 +332,7 @@ public class Harness {
             }, "main");
             t.start();
             t.join(timeout);
+            log("main thread joined, alive=" + t.isAlive() + " group=" + group.activeCount());
             // also wait for threads the program started itself (producer/consumer etc.)
             while (group.activeCount() > 0 && System.currentTimeMillis() - start < timeout) Thread.sleep(2);
             r.millis = System.currentTimeMillis() - start;
