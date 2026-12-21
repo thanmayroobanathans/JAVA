@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JAVA Arena · Problems</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f89820'/><text x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='700'>{J}</text></svg>">
-<link rel="stylesheet" href="assets/app.css?v=1797870715">
+<link rel="stylesheet" href="assets/app.css?v=1797872707">
 </head>
 <body>
 <main class="wrap">
@@ -18,6 +18,7 @@
         <a class="btn" id="randomBtn" href="#">🎲 Random problem</a>
         <a class="btn" id="dailyBtn" href="#">📅 Problem of the day</a>
         <a class="btn" href="learn.html">📘 Study notes</a>
+        <a class="btn" href="cp.html">🏆 Road to tourist</a>
       </div>
     </div>
     <div class="card progress">
@@ -31,22 +32,22 @@
   <div class="filters">
     <input id="q" placeholder="Search problems, e.g. HashMap, threads, P14" autocomplete="off">
     <select id="fDiff"><option value="">Difficulty</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
-    <select id="fSource"><option value="">All sources</option><option value="lab">Lab syllabus (M1–M15)</option><option value="book">Book extras</option></select>
+    <select id="fSource"><option value="">All sources</option><option value="lab">Lab syllabus (M1–M15)</option><option value="book">Book extras</option><option value="cp">Road to tourist (CP)</option></select>
     <select id="fStatus"><option value="">Status</option><option value="todo">To do</option><option value="attempted">Attempted</option><option value="solved">Solved</option></select>
   </div>
   <div class="tags" id="tags"></div>
 
   <table class="list">
-    <thead><tr><th></th><th>Title</th><th class="hide-sm">Module</th><th>Difficulty</th><th class="hide-sm">CO</th></tr></thead>
+    <thead><tr><th></th><th>Title</th><th class="hide-sm">Module</th><th>Difficulty</th><th class="hide-sm">CO / Rating</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <p class="foot">Progress is saved in this browser. <a href="#" id="exportBtn">Export progress</a> · <a href="#" id="importBtn">Import</a> · <a href="https://github.com/thanmayroobanathans/JAVA">Source on GitHub</a></p>
 </main>
 
-<script src="data/problems.js?v=1797870715"></script>
-<script src="assets/common.js?v=1797870715"></script>
+<script src="data/problems.js?v=1797872707"></script>
+<script src="assets/common.js?v=1797872707"></script>
 <script>
-const { Store, header, esc, diffClass, CO, CO_LONG } = JA;
+const { Store, header, esc, diffClass, CO, CO_LONG, TIER_COLORS } = JA;
 header("problems");
 const P = window.PROBLEMS;
 const state = { co: 0, tags: new Set() };
@@ -83,9 +84,10 @@ function render() {
   const rows = P.filter(p => {
     if (state.co && p.co !== state.co) return false;
     if (fd && p.difficulty !== fd) return false;
-    const isBook = p.module.startsWith("B ·");
-    if (fs === "lab" && isBook) return false;
+    const isBook = p.module.startsWith("B ·"), isCp = p.co === 0;
+    if (fs === "lab" && (isBook || isCp)) return false;
     if (fs === "book" && !isBook) return false;
+    if (fs === "cp" && !isCp) return false;
     const s = st[p.id] || "todo";
     if (fst && s !== fst) return false;
     for (const t of state.tags) if (!p.tags.includes(t)) return false;
@@ -96,10 +98,10 @@ function render() {
     const s = st[p.id];
     const icon = s === "solved" ? '<span class="done" title="Solved">✓</span>' : s === "attempted" ? '<span class="tried" title="Attempted">◔</span>' : "";
     return `<tr><td class="st">${icon}</td>
-      <td class="title"><a href="problem.html?id=${p.id}">${p.id.slice(1)}. ${esc(p.title)}</a><div class="sub">${p.tags.map(esc).join(" · ")}</div></td>
+      <td class="title"><a href="problem.html?id=${p.id}">${p.co ? p.id.slice(1) : p.id}. ${esc(p.title)}</a><div class="sub">${p.tags.map(esc).join(" · ")}</div></td>
       <td class="hide-sm"><span class="pill">${esc(p.module)}</span></td>
       <td class="${diffClass(p.difficulty)}">${p.difficulty}</td>
-      <td class="hide-sm"><span class="pill">CO${p.co}</span></td></tr>`;
+      <td class="hide-sm">${p.co ? `<span class="pill">CO${p.co}</span>` : `<span class="pill" style="color:${TIER_COLORS[p.tier]}">★ ${p.rating}</span>`}</td></tr>`;
   }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">No problems match these filters.</td></tr>`;
 
   const next = P.find(p => st[p.id] !== "solved") || P[0];

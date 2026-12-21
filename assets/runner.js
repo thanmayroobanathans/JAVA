@@ -58,7 +58,7 @@
     inputs.forEach((s, i) => addFile(`/str/${id}.${i}.in`, s));
     onStatus && onStatus(firstRun ? "Compiling (the first compile downloads javac, ~20 s)…" : "Compiling and running…");
     const base = appBase();
-    const cp = `${base}runner/tools.jar:${base}runner/harness-v3.jar`;
+    const cp = `${base}runner/tools.jar:${base}runner/harness-v4.jar`;
     const t0 = performance.now();
     const exit = await cheerpjRunMain("Harness", cp, "web", `/str/${id}.`, `/files/jj/${id}/`, String(inputs.length), String(opts.timeout || 4000), window.JUDGE_LOG ? "log" : "-");
     firstRun = false;

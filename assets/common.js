@@ -50,6 +50,7 @@
         <a href="index.html" class="${active === "problems" ? "on" : ""}">Problems</a>
         <a href="learn.html" class="${active === "learn" ? "on" : ""}">Learn</a>
         <a href="plan.html" class="${active === "plan" ? "on" : ""}">Study Plan</a>
+        <a href="cp.html" class="${active === "cp" ? "on" : ""}">🏆 Road to tourist</a>
       </nav>
       <div class="spacer"></div>
       <span class="streak" title="Days in a row with an accepted submission">🔥 <b>${Store.streak()}</b></span>
@@ -85,5 +86,8 @@
     3: "Utilize the Java Collection Framework, including Lists and Maps, along with generic programming concepts to effectively manage and manipulate data within Java applications",
   };
 
-  window.JA = { Store, header, md, highlightIn, esc, diffClass, CO, CO_LONG };
+  const TIERS = ["Newbie", "Pupil", "Specialist", "Expert", "Candidate Master", "Master", "Grandmaster", "Legendary Grandmaster"];
+  const TIER_RANGE = ["< 1200", "1200–1399", "1400–1599", "1600–1899", "1900–2099", "2100–2399", "2400–2999", "3000+"];
+  const TIER_COLORS = ["#9aa3b2", "#2cbb5d", "#03a89e", "#5aa9ff", "#c25bd9", "#ff9f1a", "#ef4743", "#ef4743"];
+  window.JA = { Store, header, md, highlightIn, esc, diffClass, CO, CO_LONG, TIERS, TIER_RANGE, TIER_COLORS };
 })();

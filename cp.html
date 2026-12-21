@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAVA Arena · Road to tourist</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f89820'/><text x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='700'>{J}</text></svg>">
+<link rel="stylesheet" href="assets/app.css?v=1797872707">
+<style>
+  .cp-hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; margin-bottom: 26px; }
+  .cp-hero h1 { margin: 0 0 6px; font-size: 30px; }
+  .cp-hero p { color: var(--muted); margin: 6px 0 0; }
+  .rank { font: 700 34px "Space Grotesk"; }
+  .ladder { position: relative; padding-left: 34px; }
+  .ladder::before { content: ""; position: absolute; left: 13px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px;
+    background: linear-gradient(to top, #9aa3b2, #2cbb5d, #03a89e, #5aa9ff, #c25bd9, #ff9f1a, #ef4743); }
+  .tier { position: relative; margin-bottom: 16px; }
+  .tier::before { content: ""; position: absolute; left: -28px; top: 22px; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--c); box-shadow: 0 0 0 4px var(--bg); }
+  .tier.done::before { content: "✓"; color: #fff; font: 700 10px/15px Inter; text-align: center; }
+  .tier h2 { margin: 0; font-size: 20px; color: var(--c); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tier h2 .range { font: 500 13px "JetBrains Mono"; color: var(--muted); }
+  .tier h2 .prog { margin-left: auto; font: 500 13px Inter; color: var(--muted); }
+  .tier .topics { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tier .plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 8px; }
+  .tier .plist a { display: flex; gap: 8px; align-items: center; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: var(--panel2); }
+  .tier .plist a:hover { border-color: var(--c); text-decoration: none; }
+  .tier .links { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .tier .links a { margin-right: 12px; }
+  .lgm { background: linear-gradient(90deg, #000 0 8%, #ef4743 8%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  [data-theme="dark"] .lgm { background: linear-gradient(90deg, #fff 0 8%, #ef4743 8%); -webkit-background-clip: text; background-clip: text; }
+  @media (max-width: 860px) { .cp-hero { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="cp-hero">
+    <div class="card">
+      <h1>🏆 Road to tourist</h1>
+      <p>A competitive-programming ladder from your first <code>Scanner</code> to the techniques of the world's best.
+        The tiers follow Codeforces ratings. Each one has a lesson, judged problems (reference solutions in <b>Java, C++ and Python</b>), and outside practice.</p>
+      <p>Gennady Korotkevich, <b>tourist</b>, sits far above the top of this ladder. Everyone up there climbed these same steps, one solved problem at a time.</p>
+      <div class="ctas" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn primary" id="nextBtn" href="#">▶ Next problem</a>
+        <a class="btn" href="learn.html?l=20-cp-setup">📘 Start here: how CP works</a>
+        <a class="btn" href="https://codeforces.com/contests" target="_blank" rel="noopener">Codeforces contests ↗</a>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:6px">
+      <div class="sub">Your arena rank</div>
+      <div class="rank" id="rank">Newbie</div>
+      <div class="sub" id="rankSub"></div>
+      <div class="bar" style="margin-top:8px"><div class="track"><div class="fill" id="rankFill" style="width:0%;background:var(--accent)"></div></div></div>
+      <p class="sub" style="margin-top:8px">Clear a tier by solving at least ⅔ of its problems. Your real rating comes from <a href="https://codeforces.com" target="_blank" rel="noopener">Codeforces</a> contests.</p>
+    </div>
+  </section>
+
+  <div class="ladder" id="ladder"></div>
+</main>
+<script src="data/problems.js?v=1797872707"></script>
+<script src="data/lessons.js?v=1797872707"></script>
+<script src="assets/common.js?v=1797872707"></script>
+<script>
+const { Store, header, esc, diffClass, TIERS, TIER_RANGE, TIER_COLORS } = JA;
+header("cp");
+const P = window.PROBLEMS.filter(p => p.co === 0);
+const L = Object.fromEntries(window.LESSONS.map(l => [l.slug, l]));
+const LESSON = ["21-cp-newbie", "22-cp-pupil", "23-cp-specialist", "24-cp-expert", "25-cp-candidate-master", "26-cp-master", "27-cp-grandmaster", "28-cp-legendary"];
+const TOPICS = [
+  ["Fast I/O", "long vs int", "Counting arrays", "HashMap / HashSet", "Simulation", "Strings"],
+  ["Sorting + greedy", "Binary search", "Prefix sums", "Two pointers", "Sieve, gcd", "Sweep line"],
+  ["Binary search the answer", "Modular arithmetic", "BFS / DFS", "Backtracking", "Intro DP"],
+  ["LIS", "Knapsack", "Dijkstra", "DSU", "Topological sort", "Fenwick tree", "Matrix power"],
+  ["Segment tree", "LCA / binary lifting", "Tree DP", "KMP / Z / hashing", "Bitmask DP", "MST"],
+  ["Lazy propagation", "SCC / 2-SAT", "Digit DP", "Manacher / suffix array", "DP optimisations", "Sprague–Grundy"],
+  ["Max flow / matching", "Mo's algorithm", "Sqrt decomposition", "HLD", "Offline D&C", "Geometry"],
+  ["FFT / NTT", "Generating functions", "Linear algebra mod p", "Berlekamp–Massey", "Everything, fast"],
+];
+const CF = ["800-1100", "1200-1400", "1400-1600", "1600-1900", "1900-2100", "2100-2400", "2400-2900", "3000-3500"];
+const st = Store.status();
+
+let cleared = 0;
+for (let t = 0; t < 8; t++) {
+  const ps = P.filter(p => p.tier === t);
+  const solved = ps.filter(p => st[p.id] === "solved").length;
+  if (ps.length && solved * 3 >= ps.length * 2 && cleared === t) cleared = t + 1;
+}
+const rankTier = Math.min(cleared, 7);
+document.getElementById("rank").textContent = TIERS[rankTier];
+document.getElementById("rank").style.color = TIER_COLORS[rankTier];
+if (rankTier === 7) document.getElementById("rank").classList.add("lgm");
+const totalSolved = P.filter(p => st[p.id] === "solved").length;
+document.getElementById("rankSub").textContent = `${totalSolved} of ${P.length} ladder problems solved · ${cleared} of 8 tiers cleared`;
+document.getElementById("rankFill").style.width = (100 * totalSolved / P.length) + "%";
+const next = P.find(p => st[p.id] !== "solved") || P[0];
+document.getElementById("nextBtn").href = "problem.html?id=" + next.id;
+document.getElementById("nextBtn").textContent = "▶ Next: " + next.id + " " + next.title;
+
+document.getElementById("ladder").innerHTML = [7, 6, 5, 4, 3, 2, 1, 0].map(t => {
+  const ps = P.filter(p => p.tier === t);
+  const solved = ps.filter(p => st[p.id] === "solved").length;
+  const les = L[LESSON[t]];
+  const name = t === 7 ? `<span class="lgm">${TIERS[t]}</span>` : TIERS[t];
+  return `<section class="card tier ${t < cleared ? "done" : ""}" style="--c:${TIER_COLORS[t]}">
+    <h2>${name}<span class="range">${TIER_RANGE[t]}</span><span class="prog">${solved}/${ps.length} solved</span></h2>
+    <div class="topics">${TOPICS[t].map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div>
+    ${les ? `<div>📘 <a href="learn.html?l=${les.slug}">${esc(les.title)}</a></div>` : ""}
+    <div class="plist">${ps.map(p => `<a href="problem.html?id=${p.id}">
+      <span style="width:16px">${st[p.id] === "solved" ? '<span class="done">✓</span>' : st[p.id] === "attempted" ? '<span class="tried">◔</span>' : "○"}</span>
+      <span style="flex:1">${p.id} · ${esc(p.title)}</span><span class="sub mono">${p.rating}</span></a>`).join("")}</div>
+    <div class="links">More practice:
+      <a href="https://codeforces.com/problemset?tags=${CF[t]}" target="_blank" rel="noopener">Codeforces ${CF[t].replace("-", "–")} ↗</a>
+      ${t <= 4 ? `<a href="https://cses.fi/problemset/" target="_blank" rel="noopener">CSES ↗</a>` : ""}
+      <a href="https://usaco.guide/" target="_blank" rel="noopener">USACO Guide ↗</a>
+      ${t >= 3 ? `<a href="https://cp-algorithms.com/" target="_blank" rel="noopener">cp-algorithms ↗</a>` : ""}
+    </div>
+  </section>`;
+}).join("");
+</script>
+</body>
+</html>

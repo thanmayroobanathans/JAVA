@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JAVA Arena · Study Plan</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f89820'/><text x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='700'>{J}</text></svg>">
-<link rel="stylesheet" href="assets/app.css?v=1797870715">
+<link rel="stylesheet" href="assets/app.css?v=1797872707">
 </head>
 <body>
 <main class="wrap">
@@ -14,9 +14,9 @@
     The lab problems follow your syllabus modules (M1–M15); the extras come from the matching <i>Learning Java</i> chapters.</p>
   <div id="plan"></div>
 </main>
-<script src="data/problems.js?v=1797870715"></script>
-<script src="data/lessons.js?v=1797870715"></script>
-<script src="assets/common.js?v=1797870715"></script>
+<script src="data/problems.js?v=1797872707"></script>
+<script src="data/lessons.js?v=1797872707"></script>
+<script src="assets/common.js?v=1797872707"></script>
 <script>
 const { Store, header, esc, diffClass } = JA;
 header("plan");
@@ -44,7 +44,7 @@ document.getElementById("plan").innerHTML = WEEKS.map(([title, lesson, ids, extr
   return `<section class="card module"><h3><span>${esc(title)}</span><span class="sub">${done}/${ps.length} solved</span></h3>
     <div class="row">📘 ${les.map(l => `<a href="learn.html?l=${l.slug}">${esc(l.title)}</a>`).join(" · ")}</div>
     ${ps.map(p => `<div class="row"><span style="width:18px">${st[p.id] === "solved" ? '<span class="done">✓</span>' : st[p.id] === "attempted" ? '<span class="tried">◔</span>' : "○"}</span>
-      <a href="problem.html?id=${p.id}" style="flex:1;color:var(--text)">${p.id.slice(1)}. ${esc(p.title)}</a>
+      <a href="problem.html?id=${p.id}" style="flex:1;color:var(--text)">${p.co ? p.id.slice(1) : p.id}. ${esc(p.title)}</a>
       <span class="pill">${p.module.startsWith("B ·") ? "Book extra" : "Lab " + esc(p.module.split(" ·")[0])}</span>
       <span class="${diffClass(p.difficulty)}" style="width:62px;text-align:right">${p.difficulty}</span></div>`).join("")}</section>`;
 }).join("");
