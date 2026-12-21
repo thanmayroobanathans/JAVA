@@ -54,13 +54,13 @@
     const onStatus = opts.onStatus;
     await init(onStatus);
     const id = "r" + Date.now() + Math.floor(Math.random() * 1000);
-    addFile(`/str/${id}/Main.java`, code);
-    inputs.forEach((s, i) => addFile(`/str/${id}/${i}.in`, s));
+    addFile(`/str/${id}.Main.java`, code);
+    inputs.forEach((s, i) => addFile(`/str/${id}.${i}.in`, s));
     onStatus && onStatus(firstRun ? "Compiling (the first compile downloads javac, ~20 s)…" : "Compiling and running…");
     const base = appBase();
     const cp = `${base}runner/tools.jar:${base}runner/harness.jar`;
     const t0 = performance.now();
-    const exit = await cheerpjRunMain("Harness", cp, "web", `/str/${id}/`, `/files/jj/${id}/`, String(inputs.length), String(opts.timeout || 4000));
+    const exit = await cheerpjRunMain("Harness", cp, "web", `/str/${id}.`, `/files/jj/${id}/`, String(inputs.length), String(opts.timeout || 4000));
     firstRun = false;
     const blob = await cjFileBlob(`/files/jj/${id}/report.txt`);
     if (!blob) throw new Error("The Java runtime stopped before finishing (exit code " + exit + "). Try again, or reload the page.");

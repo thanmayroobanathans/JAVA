@@ -55,18 +55,29 @@ public class Harness {
     }
 
     // ------------------------------------------------------------------ web mode
-    static void web(String srcDir, String workDir, int n, long timeout) throws Exception {
+    /**
+     * srcPrefix is a flat prefix in CheerpJ's read-only /str/ mount, e.g. "/str/r123.":
+     * the page stores the code as r123.Main.java and the inputs as r123.0.in, r123.1.in, ...
+     * The source is copied into the writable workDir first, because javac needs a real Main.java.
+     */
+    static void web(String srcPrefix, String workDir, int n, long timeout) throws Exception {
         File work = new File(workDir);
+        File src = new File(work, "src");
         File classes = new File(work, "classes");
+        src.mkdirs();
         classes.mkdirs();
+        File main = new File(src, "Main.java");
+        OutputStream os = new FileOutputStream(main);
+        os.write(readPath(srcPrefix + "Main.java"));
+        os.close();
         StringBuilder rep = new StringBuilder();
-        String compileMsg = compile(new File(srcDir, "Main.java"), classes);
+        String compileMsg = compile(main, classes);
         if (compileMsg != null) {
             rep.append("COMPILE ERROR ").append(b64(compileMsg)).append('\n');
         } else {
             rep.append("COMPILE OK -\n");
             for (int i = 0; i < n; i++) {
-                byte[] in = readAll(new File(srcDir, i + ".in"));
+                byte[] in = readPath(srcPrefix + i + ".in");
                 Result r = runOnce(classes, in, timeout);
                 rep.append("CASE ").append(i).append(' ').append(r.status).append(' ')
                    .append(r.millis).append(' ').append(b64(r.out)).append(' ')
@@ -77,6 +88,17 @@ public class Harness {
         Writer w = new OutputStreamWriter(new FileOutputStream(new File(work, "report.txt")), StandardCharsets.UTF_8);
         w.write(rep.toString());
         w.close();
+    }
+
+    static byte[] readPath(String path) throws IOException {
+        InputStream in;
+        try { in = new FileInputStream(path); } catch (FileNotFoundException e) { return new byte[0]; }
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int k;
+        while ((k = in.read(buf)) > 0) bo.write(buf, 0, k);
+        in.close();
+        return bo.toByteArray();
     }
 
     // ------------------------------------------------------------------ cli mode
@@ -258,7 +280,7 @@ public class Harness {
                 "-d", classesDir.getPath(), "-encoding", "UTF-8", "-nowarn", "-g", src.getPath()}, pw);
         pw.flush();
         if (rc == 0) return null;
-        String s = sw.toString().replace(src.getPath(), "Main.java");
+        String s = sw.toString().replace(src.getPath(), "Main.java").replace(src.getAbsolutePath(), "Main.java");
         return s.isEmpty() ? "Compilation failed (exit code " + rc + ")" : s;
     }
 
