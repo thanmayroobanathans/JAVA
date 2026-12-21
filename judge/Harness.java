@@ -280,6 +280,9 @@ public class Harness {
                 "-d", classesDir.getPath(), "-encoding", "UTF-8", "-nowarn", "-g", src.getPath()}, pw);
         pw.flush();
         if (rc == 0) return null;
+        if (sw.toString().contains("file not found"))
+            sw.write("\n[judge debug] path=" + src.getPath() + " exists=" + src.exists() + " length=" + src.length()
+                    + " user.dir=" + System.getProperty("user.dir"));
         String s = sw.toString().replace(src.getPath(), "Main.java").replace(src.getAbsolutePath(), "Main.java");
         return s.isEmpty() ? "Compilation failed (exit code " + rc + ")" : s;
     }
