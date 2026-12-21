@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAVA Arena · Study Plan</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f89820'/><text x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='700'>{J}</text></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<main class="wrap">
+  <h1 style="margin-top:0">Study Plan</h1>
+  <p class="sub" style="font-size:15px">Work top to bottom. Each week: read the lesson, solve the lab problems, then do the book extras for depth.
+    The lab problems follow your syllabus modules (M1–M15); the extras come from the matching <i>Learning Java</i> chapters.</p>
+  <div id="plan"></div>
+</main>
+<script src="data/problems.js"></script>
+<script src="data/lessons.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const { Store, header, esc, diffClass } = JA;
+header("plan");
+const P = window.PROBLEMS;
+const WEEKS = [
+  ["Week 1 · Java fundamentals", "01-getting-started", ["P01", "P02", "P03", "P23", "P25", "P26"], "02-language-basics"],
+  ["Week 2 · Arrays", "03-arrays", ["P04", "P05", "P24"]],
+  ["Week 3 · Classes and objects", "04-classes-objects", ["P06", "P07", "P28"]],
+  ["Week 4 · Inheritance, abstraction, interfaces", "05-inheritance-polymorphism", ["P08", "P09", "P10", "P27", "P29"]],
+  ["Week 5 · Strings and java.lang", "07-strings-text", ["P11", "P38", "P37"]],
+  ["Week 6 · Exception handling", "06-exceptions", ["P12", "P13", "P30", "P31"]],
+  ["Week 7 · Multithreading", "08-threads", ["P14", "P39", "P40"]],
+  ["Week 8 · File I/O", "09-file-io", ["P15", "P16", "P17", "P41"]],
+  ["Week 9 · Serialization", "10-serialization", ["P18", "P19"]],
+  ["Week 10 · Generics", "12-generics", ["P20", "P36"]],
+  ["Week 11 · Collections: List, Set, Queue, Map", "11-collections", ["P21", "P22", "P32", "P33", "P34", "P35"]],
+  ["Week 12 · Lambdas and streams + revision", "13-lambdas-streams", ["P42"], "14-exam-cheatsheet"],
+];
+const st = Store.status();
+const L = window.LESSONS;
+document.getElementById("plan").innerHTML = WEEKS.map(([title, lesson, ids, extra]) => {
+  const ps = ids.map(id => P.find(p => p.id === id));
+  const done = ps.filter(p => st[p.id] === "solved").length;
+  const les = [lesson, extra].filter(Boolean).map(s => L.find(l => l.slug === s));
+  return `<section class="card module"><h3><span>${esc(title)}</span><span class="sub">${done}/${ps.length} solved</span></h3>
+    <div class="row">📘 ${les.map(l => `<a href="learn.html?l=${l.slug}">${esc(l.title)}</a>`).join(" · ")}</div>
+    ${ps.map(p => `<div class="row"><span style="width:18px">${st[p.id] === "solved" ? '<span class="done">✓</span>' : st[p.id] === "attempted" ? '<span class="tried">◔</span>' : "○"}</span>
+      <a href="problem.html?id=${p.id}" style="flex:1;color:var(--text)">${p.id.slice(1)}. ${esc(p.title)}</a>
+      <span class="pill">${p.module.startsWith("B ·") ? "Book extra" : "Lab " + esc(p.module.split(" ·")[0])}</span>
+      <span class="${diffClass(p.difficulty)}" style="width:62px;text-align:right">${p.difficulty}</span></div>`).join("")}</section>`;
+}).join("");
+</script>
+</body>
+</html>

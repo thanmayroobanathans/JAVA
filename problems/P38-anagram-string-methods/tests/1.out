@@ -1,0 +1,3 @@
+listen | silent -> anagram
+apple | paple -> anagram
+new String("java") == "java": false, equals: true

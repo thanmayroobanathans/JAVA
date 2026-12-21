@@ -1,0 +1,4 @@
+abc | abd -> not anagram
+a | A -> anagram
+astronomer | moon starer -> anagram
+new String("java") == "java": false, equals: true

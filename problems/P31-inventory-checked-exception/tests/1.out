@@ -1,0 +1,6 @@
+Removed 4 pens, now 6
+Error: Not enough books (have 3, need 5)
+Added 2 books, now 5
+Removed 5 books, now 0
+books=0
+pens=6

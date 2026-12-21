@@ -1,0 +1,6 @@
+Removed 5 a, now 0
+Error: Not enough a (have 0, need 1)
+Added 0 c, now 5
+a=0
+b=5
+c=5

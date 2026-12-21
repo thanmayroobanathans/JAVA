@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAVA Arena</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f89820'/><text x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='700'>{J}</text></svg>">
+<link rel="stylesheet" href="assets/app.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/java.min.js"></script>
+</head>
+<body class="ide">
+<div class="ide-main" id="main">
+  <section class="pane" id="left">
+    <div class="tabs" id="ltabs">
+      <button data-t="desc" class="on">📄 Description</button>
+      <button data-t="hints">💡 Hints</button>
+      <button data-t="editorial">🧪 Editorial</button>
+      <button data-t="subs">🕘 Submissions</button>
+    </div>
+    <div class="scroll desc" id="lbody"></div>
+  </section>
+  <div class="gutter" id="vgutter"></div>
+  <section class="right" id="right">
+    <div class="pane">
+      <div class="toolbar">
+        <span class="lang">☕ Java 8</span>
+        <span class="navprob" id="navprob"></span>
+        <div class="spacer"></div>
+        <button class="btn" id="resetBtn" title="Restore the starter code">↺ Reset</button>
+        <button class="btn" id="runBtn" title="Run sample cases (Ctrl+')">▶ Run</button>
+        <button class="btn green" id="submitBtn" title="Judge against all tests (Ctrl+Enter)">☁ Submit</button>
+      </div>
+      <div id="editor"></div>
+    </div>
+    <div class="hgutter" id="hgutter"></div>
+    <div class="pane console">
+      <div class="tabs" id="ctabs">
+        <button data-t="cases" class="on">✅ Testcase</button>
+        <button data-t="result">▣ Test Result</button>
+      </div>
+      <div class="scroll" id="cbody"></div>
+    </div>
+  </section>
+</div>
+
+<script src="data/problems.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/runner.js"></script>
+<script>
+const { Store, header, md, highlightIn, esc, diffClass, CO } = JA;
+header("problems");
+const P = window.PROBLEMS;
+const params = new URLSearchParams(location.search);
+const idx = Math.max(0, P.findIndex(p => p.id === (params.get("id") || "P01")));
+const prob = P[idx];
+document.title = `${prob.id.slice(1)}. ${prob.title} · JAVA Arena`;
+
+// ---------------------------------------------------------------- left pane
+let ltab = "desc", editorialShown = false;
+function renderLeft() {
+  document.querySelectorAll("#ltabs button").forEach(b => b.classList.toggle("on", b.dataset.t === ltab));
+  const el = document.getElementById("lbody");
+  const st = Store.status()[prob.id];
+  if (ltab === "desc") {
+    const samples = prob.tests.slice(0, prob.samples);
+    el.innerHTML = `<h1>${prob.id.slice(1)}. ${esc(prob.title)}</h1>
+      <div class="meta"><span class="pill ${diffClass(prob.difficulty)}">${prob.difficulty}</span>
+        <span class="pill">CO${prob.co}</span><span class="pill">${esc(prob.module)}</span>
+        ${st === "solved" ? '<span class="pill done">✓ Solved</span>' : st === "attempted" ? '<span class="pill tried">◔ Attempted</span>' : ""}</div>
+      ${md(prob.statement)}
+      ${samples.map((t, i) => `<div class="example"><h4>Example ${i + 1}</h4><div class="io">
+        <div><div class="field">Input</div><pre>${esc(t[0].replace(/\n$/, "")) || "(empty)"}</pre></div>
+        <div><div class="field">Output</div><pre>${esc(t[1].replace(/\n$/, ""))}</pre></div></div></div>`).join("")}
+      <h2>📘 Read in the book</h2><p>${esc(prob.book)}: <i>Learning Java</i>, 5th ed.</p>
+      <p class="sub">Topics: ${prob.tags.map(esc).join(" · ")} · ${prob.tests.length} test cases</p>`;
+  } else if (ltab === "hints") {
+    el.innerHTML = `<h1>Hints</h1><p class="sub">Open one at a time. Try for a few minutes between each.</p>` +
+      prob.hints.map((h, i) => `<details class="hint"><summary>Hint ${i + 1}</summary><div>${md(h)}</div></details>`).join("");
+  } else if (ltab === "editorial") {
+    if (!editorialShown && st !== "solved") {
+      el.innerHTML = `<div class="reveal"><p>🔒 You haven't solved this one yet.<br>Struggling a bit longer is how it sticks. Peek only when you're really stuck.</p>
+        <button class="btn" id="peek">Show editorial &amp; solution anyway</button></div>`;
+      document.getElementById("peek").onclick = () => { editorialShown = true; renderLeft(); };
+    } else {
+      el.innerHTML = `<h1>Editorial</h1>${md(prob.editorial)}<h2>Reference solution</h2><pre><code class="language-java">${esc(prob.solution)}</code></pre>
+        <button class="btn" id="loadSol">Load into editor</button>`;
+      document.getElementById("loadSol").onclick = () => { if (confirm("Replace your code with the reference solution?")) setCode(prob.solution); };
+    }
+  } else {
+    const subs = Store.subs(prob.id);
+    el.innerHTML = `<h1>Submissions</h1>` + (subs.length ? `<table class="subs"><tr><th>When</th><th>Verdict</th><th>Tests</th><th>Time</th><th></th></tr>` +
+      subs.map((s, i) => `<tr><td>${new Date(s.t).toLocaleString()}</td><td class="${s.verdict === "Accepted" ? "done" : "hard"}">${esc(s.verdict)}</td>
+        <td>${s.passed}/${s.total}</td><td>${s.ms} ms</td><td><a href="#" data-i="${i}">view code</a></td></tr>`).join("") + `</table>`
+      : `<p class="sub">No submissions yet. Press <b>Submit</b> to judge your code against all ${prob.tests.length} tests.</p>`);
+    el.querySelectorAll("a[data-i]").forEach(a => a.onclick = (e) => {
+      e.preventDefault(); const s = subs[+a.dataset.i];
+      if (confirm("Load this submission's code into the editor?")) setCode(s.code);
+    });
+  }
+  highlightIn(el);
+  el.scrollTop = 0;
+}
+document.querySelectorAll("#ltabs button").forEach(b => b.onclick = () => { ltab = b.dataset.t; renderLeft(); });
+
+const nav = document.getElementById("navprob");
+nav.innerHTML = `<a href="index.html" title="Problem list">☰</a>` +
+  (idx > 0 ? `<a href="problem.html?id=${P[idx - 1].id}" title="${esc(P[idx - 1].title)}">‹ Prev</a>` : "") +
+  (idx < P.length - 1 ? `<a href="problem.html?id=${P[idx + 1].id}" title="${esc(P[idx + 1].title)}">Next ›</a>` : "");
+
+// ---------------------------------------------------------------- editor
+let editor = null, fallback = null;
+const initialCode = Store.code(prob.id) || prob.starter;
+function getCode() { return editor ? editor.getValue() : fallback ? fallback.value : initialCode; }
+function setCode(c) { if (editor) editor.setValue(c); else if (fallback) fallback.value = c; Store.setCode(prob.id, c); }
+let saveT = null;
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(() => Store.setCode(prob.id, getCode()), 400); }
+
+function useTextarea() {
+  if (editor || fallback) return;
+  const ta = document.createElement("textarea");
+  ta.value = initialCode; ta.spellcheck = false;
+  ta.addEventListener("input", queueSave);
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText("    ", s, ta.selectionEnd, "end"); queueSave(); }
+  });
+  document.getElementById("editor").appendChild(ta); fallback = ta;
+}
+const MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
+window.MonacoEnvironment = { getWorkerUrl: () => "data:text/javascript;charset=utf-8," + encodeURIComponent(
+  `self.MonacoEnvironment={baseUrl:'${MONACO}/'};importScripts('${MONACO}/vs/base/worker/workerMain.js');`) };
+const loaderTag = document.createElement("script");
+loaderTag.src = MONACO + "/vs/loader.js";
+loaderTag.onerror = useTextarea;
+loaderTag.onload = () => {
+  require.config({ paths: { vs: MONACO + "/vs" } });
+  require(["vs/editor/editor.main"], () => {
+    if (fallback) return;
+    monaco.editor.defineTheme("arena-dark", { base: "vs-dark", inherit: true, rules: [{ token: "keyword", foreground: "f89820" }], colors: { "editor.background": "#15181d" } });
+    monaco.editor.defineTheme("arena-light", { base: "vs", inherit: true, rules: [{ token: "keyword", foreground: "b85f05" }], colors: { "editor.background": "#fbfaf7" } });
+    editor = monaco.editor.create(document.getElementById("editor"), {
+      value: initialCode, language: "java", theme: Store.theme() === "dark" ? "arena-dark" : "arena-light",
+      automaticLayout: true, fontFamily: "JetBrains Mono, monospace", fontSize: 14, minimap: { enabled: false },
+      scrollBeyondLastLine: false, tabSize: 4, padding: { top: 10 }, fixedOverflowWidgets: true,
+    });
+    editor.onDidChangeModelContent(queueSave);
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => submit());
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Quote, () => run());
+  }, useTextarea);
+};
+document.head.appendChild(loaderTag);
+setTimeout(() => { if (!editor) useTextarea(); }, 12000);
+document.addEventListener("themechange", () => { if (editor) monaco.editor.setTheme(Store.theme() === "dark" ? "arena-dark" : "arena-light"); });
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "'") { e.preventDefault(); run(); }
+});
+document.getElementById("resetBtn").onclick = () => { if (confirm("Reset to the starter code? Your current code will be lost.")) setCode(prob.starter); };
+
+// ---------------------------------------------------------------- console
+const cases = prob.tests.slice(0, prob.samples).map(t => ({ input: t[0], expected: t[1], custom: false }));
+let ctab = "cases", sel = 0, lastResult = null, running = false, statusText = "";
+function renderConsole() {
+  document.querySelectorAll("#ctabs button").forEach(b => b.classList.toggle("on", b.dataset.t === ctab));
+  const el = document.getElementById("cbody");
+  if (running) {
+    el.innerHTML = `<div class="status"><div class="spin"></div><span>${esc(statusText || "Working…")}</span></div>
+      <p class="sub">Your code is compiled and run by a real JVM inside this tab (CheerpJ). Nothing is uploaded.</p>`;
+    return;
+  }
+  if (ctab === "cases") {
+    el.innerHTML = `<div class="casebtns">${cases.map((c, i) => `<button data-i="${i}" class="${i === sel ? "on" : ""}">${c.custom ? "Custom" : "Case " + (i + 1)}</button>`).join("")}
+      <button data-add="1" title="Add a custom test case">＋</button></div>
+      <div class="field">Input (standard input)</div><textarea class="box" id="caseIn" rows="4">${esc(cases[sel].input)}</textarea>
+      ${cases[sel].expected != null ? `<div class="field">Expected output</div><div class="box">${esc(cases[sel].expected)}</div>` : `<div class="field">Custom case: no expected output, Run just shows what your program prints.</div>`}`;
+    el.querySelector("#caseIn").oninput = (e) => {
+      const c = cases[sel]; c.input = e.target.value;
+      if (!c.custom && c.input !== prob.tests[sel][0]) { c.expected = null; c.custom = true; renderConsoleKeepFocus(); }
+    };
+    el.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { sel = +b.dataset.i; renderConsole(); });
+    el.querySelector("button[data-add]").onclick = () => { cases.push({ input: cases[sel].input, expected: null, custom: true }); sel = cases.length - 1; renderConsole(); };
+  } else {
+    el.innerHTML = lastResult ? lastResult : `<p class="sub">Run or submit your code to see results here.<br>Shortcuts: <b>Ctrl+'</b> run · <b>Ctrl+Enter</b> submit.</p>`;
+    el.querySelectorAll("button[data-r]").forEach(b => b.onclick = () => {
+      el.querySelectorAll("button[data-r]").forEach(x => x.classList.remove("on")); b.classList.add("on");
+      el.querySelectorAll(".rcase").forEach(x => x.style.display = x.dataset.r === b.dataset.r ? "" : "none");
+    });
+  }
+}
+function renderConsoleKeepFocus() {
+  const pos = document.getElementById("caseIn").selectionStart; renderConsole();
+  const ta = document.getElementById("caseIn"); ta.focus(); ta.setSelectionRange(pos, pos);
+}
+document.querySelectorAll("#ctabs button").forEach(b => b.onclick = () => { ctab = b.dataset.t; renderConsole(); });
+
+function setBusy(b) {
+  running = b; ["runBtn", "submitBtn"].forEach(id => document.getElementById(id).disabled = b);
+  if (b) { ctab = "result"; } renderConsole();
+}
+function onStatus(s) { statusText = s; if (running) renderConsole(); }
+
+const norm = (s) => JavaRunner.norm(s);
+function firstDiff(a, b) {
+  const x = norm(a).split("\n"), y = norm(b).split("\n");
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) return i + 1;
+  return 0;
+}
+function failure(e) {
+  return `<p class="verdict bad">Couldn't start the Java runtime</p><div class="box">${esc(e.message || e)}</div>
+   <p class="sub">The in-browser judge needs the site to be opened from GitHub Pages (or any web server), not as a local file, and a browser with WebAssembly.
+   You can always judge on your own computer: <code>java judge/Harness.java cli ${prob.id}</code></p>`;
+}
+
+async function run() {
+  if (running) return;
+  setBusy(true);
+  try {
+    const r = await JavaRunner.judge(getCode(), cases.map(c => c.input), { onStatus, timeout: 4000 });
+    if (r.compileError) {
+      lastResult = `<p class="verdict bad">Compile Error</p><div class="box">${esc(r.compileError)}</div>`;
+    } else {
+      let allOk = true;
+      const parts = r.cases.map((c, i) => {
+        const exp = cases[i].expected;
+        const ok = c.status === "OK" && (exp == null || norm(c.out) === norm(exp));
+        if (!ok) allOk = false;
+        return { ok, html: `<div class="rcase" data-r="${i}" style="${i ? "display:none" : ""}">
+          ${c.status !== "OK" ? `<p class="verdict bad">${c.status === "TLE" ? "Time Limit Exceeded" : "Runtime Error"}</p>` : ""}
+          <div class="field">Input</div><div class="box">${esc(cases[i].input)}</div>
+          <div class="field">Your output</div><div class="box">${esc(c.out) || "<span class='sub'>(nothing printed)</span>"}</div>
+          ${exp != null ? `<div class="field">Expected</div><div class="box">${esc(exp)}</div>` : ""}
+          ${c.err ? `<div class="field">stderr</div><div class="box" style="color:var(--bad)">${esc(c.err)}</div>` : ""}</div>` };
+      });
+      const missing = cases.length - r.cases.length;
+      lastResult = `<p class="verdict ${allOk && !missing ? "ok" : "bad"}">${allOk && !missing ? "Accepted" : "Not quite"}</p>
+        <p class="sub">Runtime ${r.cases.reduce((a, c) => a + c.ms, 0)} ms · sample cases only. Submit to run all ${prob.tests.length} tests.</p>
+        <div class="casebtns">${parts.map((p, i) => `<button data-r="${i}" class="${i ? "" : "on"} ${p.ok ? "pass" : "fail"}">${cases[i].custom ? "Custom" : "Case " + (i + 1)}</button>`).join("")}</div>
+        ${parts.map(p => p.html).join("")}`;
+    }
+    if (Store.status()[prob.id] !== "solved") Store.setStatus(prob.id, "attempted");
+  } catch (e) { lastResult = failure(e); }
+  setBusy(false);
+}
+
+async function submit() {
+  if (running) return;
+  setBusy(true);
+  const code = getCode();
+  Store.setCode(prob.id, code);
+  try {
+    const r = await JavaRunner.judge(code, prob.tests.map(t => t[0]), { onStatus, timeout: 4000 });
+    let verdict, detail = "", passed = 0, ms = 0;
+    if (r.compileError) { verdict = "Compile Error"; detail = `<div class="box">${esc(r.compileError)}</div>`; }
+    else {
+      verdict = "Accepted";
+      for (let i = 0; i < prob.tests.length; i++) {
+        const c = r.cases[i];
+        if (!c) { verdict = "Time Limit Exceeded"; break; }
+        ms += c.ms;
+        const ok = c.status === "OK" && norm(c.out) === norm(prob.tests[i][1]);
+        if (ok) { passed++; continue; }
+        verdict = c.status === "TLE" ? "Time Limit Exceeded" : c.status === "RE" ? "Runtime Error" : "Wrong Answer";
+        const line = c.status === "OK" ? firstDiff(c.out, prob.tests[i][1]) : 0;
+        detail = `<p class="sub">Failed on test ${i + 1} of ${prob.tests.length}${i >= prob.samples ? " (hidden test)" : ""}${line ? ` · first difference on line ${line}` : ""}</p>
+          <div class="field">Input</div><div class="box">${esc(prob.tests[i][0])}</div>
+          <div class="field">Your output</div><div class="box">${esc(c.out) || "<span class='sub'>(nothing printed)</span>"}</div>
+          <div class="field">Expected</div><div class="box">${esc(prob.tests[i][1])}</div>
+          ${c.err ? `<div class="field">stderr</div><div class="box" style="color:var(--bad)">${esc(c.err)}</div>` : ""}`;
+        break;
+      }
+    }
+    const ok = verdict === "Accepted";
+    lastResult = `<p class="verdict ${ok ? "ok" : "bad"}">${verdict}</p>
+      <p class="sub">${passed} / ${prob.tests.length} test cases passed${ok ? ` · runtime ${ms} ms` : ""}</p>${detail}
+      ${ok ? `<p>🎉 Nice work. ${idx < P.length - 1 ? `<a href="problem.html?id=${P[idx + 1].id}">Next problem ›</a>` : `<a href="index.html">Back to the list</a>`}</p>` : ""}`;
+    Store.setStatus(prob.id, ok ? "solved" : "attempted");
+    Store.addSub(prob.id, { t: Date.now(), verdict, passed, total: prob.tests.length, ms, code });
+    renderLeft();
+  } catch (e) { lastResult = failure(e); }
+  setBusy(false);
+}
+document.getElementById("runBtn").onclick = run;
+document.getElementById("submitBtn").onclick = submit;
+
+// ---------------------------------------------------------------- resizers
+function drag(gutter, onMove) {
+  gutter.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    const mv = (ev) => onMove(ev), up = () => { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); };
+    document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
+  });
+}
+drag(document.getElementById("vgutter"), (e) => {
+  const w = Math.min(Math.max(e.clientX - 8, 300), window.innerWidth - 380);
+  document.getElementById("main").style.gridTemplateColumns = `${w}px 6px 1fr`;
+});
+drag(document.getElementById("hgutter"), (e) => {
+  const r = document.getElementById("right").getBoundingClientRect();
+  const top = Math.min(Math.max(e.clientY - r.top, 120), r.height - 100);
+  document.getElementById("right").style.gridTemplateRows = `${top}px 6px 1fr`;
+});
+
+renderLeft();
+renderConsole();
+// Warm up the Java runtime in the background so the first Run is quicker.
+(window.requestIdleCallback || setTimeout)(() => JavaRunner.init().catch(() => {}), 1500);
+</script>
+</body>
+</html>

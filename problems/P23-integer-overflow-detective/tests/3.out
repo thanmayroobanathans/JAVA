@@ -1,0 +1,3 @@
+int product: -2147483648
+long product: 2147483648
+Overflow: yes

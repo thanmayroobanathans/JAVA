@@ -1,0 +1,12 @@
+import java.util.Scanner;
+
+class Customer {
+    // TODO: static count, fields, three constructors, toString
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        // TODO
+    }
+}

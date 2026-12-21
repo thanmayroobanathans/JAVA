@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAVA Arena · Problems</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f89820'/><text x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='700'>{J}</text></svg>">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <div class="card">
+      <h1>Thanmay's Java Arena</h1>
+      <p>Practice problems for <b>Problem Solving using Java</b>, built from your lab syllabus and the book <i>Learning Java</i> (5th ed.). Write code, hit <b>Submit</b>, and the judge compiles and tests it right in your browser.</p>
+      <div class="ctas">
+        <a class="btn primary" id="nextBtn" href="#">▶ Continue</a>
+        <a class="btn" id="randomBtn" href="#">🎲 Random problem</a>
+        <a class="btn" id="dailyBtn" href="#">📅 Problem of the day</a>
+        <a class="btn" href="learn.html">📘 Study notes</a>
+      </div>
+    </div>
+    <div class="card progress">
+      <div class="ring" id="ring"><div><div><b id="solvedN">0</b><span id="solvedOf">/ 0 solved</span></div></div></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </section>
+
+  <section class="cos" id="cos"></section>
+
+  <div class="filters">
+    <input id="q" placeholder="Search problems, e.g. HashMap, threads, P14" autocomplete="off">
+    <select id="fDiff"><option value="">Difficulty</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
+    <select id="fSource"><option value="">All sources</option><option value="lab">Lab syllabus (M1–M15)</option><option value="book">Book extras</option></select>
+    <select id="fStatus"><option value="">Status</option><option value="todo">To do</option><option value="attempted">Attempted</option><option value="solved">Solved</option></select>
+  </div>
+  <div class="tags" id="tags"></div>
+
+  <table class="list">
+    <thead><tr><th></th><th>Title</th><th class="hide-sm">Module</th><th>Difficulty</th><th class="hide-sm">CO</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="foot">Progress is saved in this browser. <a href="#" id="exportBtn">Export progress</a> · <a href="#" id="importBtn">Import</a> · <a href="https://github.com/thanmayroobanathans/JAVA">Source on GitHub</a></p>
+</main>
+
+<script src="data/problems.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const { Store, header, esc, diffClass, CO, CO_LONG } = JA;
+header("problems");
+const P = window.PROBLEMS;
+const state = { co: 0, tags: new Set() };
+
+function render() {
+  const st = Store.status();
+  const solved = P.filter(p => st[p.id] === "solved");
+  document.getElementById("solvedN").textContent = solved.length;
+  document.getElementById("solvedOf").textContent = `/ ${P.length} solved`;
+  document.getElementById("ring").style.setProperty("--p", Math.round(100 * solved.length / P.length));
+  document.getElementById("bars").innerHTML = ["Easy", "Medium", "Hard"].map(d => {
+    const all = P.filter(p => p.difficulty === d), s = all.filter(p => st[p.id] === "solved");
+    const col = { Easy: "var(--easy)", Medium: "var(--medium)", Hard: "var(--hard)" }[d];
+    return `<div class="bar"><label><span>${d}</span><b>${s.length}/${all.length}</b></label><div class="track"><div class="fill" style="width:${all.length ? 100 * s.length / all.length : 0}%;background:${col}"></div></div></div>`;
+  }).join("");
+
+  document.getElementById("cos").innerHTML = [1, 2, 3].map(c => {
+    const all = P.filter(p => p.co === c), s = all.filter(p => st[p.id] === "solved");
+    return `<div class="card co ${state.co === c ? "on" : ""}" data-co="${c}"><h3>${CO[c]}</h3><p>${CO_LONG[c]}</p>
+      <div class="bar"><label><span>${s.length} of ${all.length} solved</span><b>${all.length ? Math.round(100 * s.length / all.length) : 0}%</b></label><div class="track"><div class="fill" style="width:${100 * s.length / all.length}%;background:var(--accent)"></div></div></div></div>`;
+  }).join("");
+  document.querySelectorAll(".co").forEach(el => el.onclick = () => { const c = +el.dataset.co; state.co = state.co === c ? 0 : c; render(); });
+
+  const allTags = [...new Set(P.flatMap(p => p.tags))].sort();
+  document.getElementById("tags").innerHTML = allTags.map(t => `<span class="tag ${state.tags.has(t) ? "on" : ""}">${esc(t)}</span>`).join("");
+  document.querySelectorAll(".tag").forEach(el => el.onclick = () => { const t = el.textContent; state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); render(); });
+
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const fd = document.getElementById("fDiff").value, fs = document.getElementById("fSource").value, fst = document.getElementById("fStatus").value;
+  const rows = P.filter(p => {
+    if (state.co && p.co !== state.co) return false;
+    if (fd && p.difficulty !== fd) return false;
+    const isBook = p.module.startsWith("B ·");
+    if (fs === "lab" && isBook) return false;
+    if (fs === "book" && !isBook) return false;
+    const s = st[p.id] || "todo";
+    if (fst && s !== fst) return false;
+    for (const t of state.tags) if (!p.tags.includes(t)) return false;
+    if (q && !(p.id + " " + p.title + " " + p.tags.join(" ") + " " + p.module + " " + p.book).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById("rows").innerHTML = rows.map(p => {
+    const s = st[p.id];
+    const icon = s === "solved" ? '<span class="done" title="Solved">✓</span>' : s === "attempted" ? '<span class="tried" title="Attempted">◔</span>' : "";
+    return `<tr><td class="st">${icon}</td>
+      <td class="title"><a href="problem.html?id=${p.id}">${p.id.slice(1)}. ${esc(p.title)}</a><div class="sub">${p.tags.map(esc).join(" · ")}</div></td>
+      <td class="hide-sm"><span class="pill">${esc(p.module)}</span></td>
+      <td class="${diffClass(p.difficulty)}">${p.difficulty}</td>
+      <td class="hide-sm"><span class="pill">CO${p.co}</span></td></tr>`;
+  }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">No problems match these filters.</td></tr>`;
+
+  const next = P.find(p => st[p.id] !== "solved") || P[0];
+  document.getElementById("nextBtn").href = "problem.html?id=" + next.id;
+  document.getElementById("nextBtn").textContent = (solved.length ? "▶ Continue: " : "▶ Start: ") + next.title;
+}
+["q", "fDiff", "fSource", "fStatus"].forEach(id => document.getElementById(id).addEventListener("input", render));
+document.getElementById("randomBtn").onclick = (e) => {
+  e.preventDefault(); const st = Store.status();
+  const pool = P.filter(p => st[p.id] !== "solved"); const list = pool.length ? pool : P;
+  location.href = "problem.html?id=" + list[Math.floor(Math.random() * list.length)].id;
+};
+document.getElementById("dailyBtn").onclick = (e) => {
+  e.preventDefault();
+  const day = Math.floor(Date.now() / 864e5);
+  location.href = "problem.html?id=" + P[(day * 7) % P.length].id;
+};
+document.getElementById("exportBtn").onclick = (e) => {
+  e.preventDefault();
+  const blob = new Blob([JSON.stringify(Store.export(), null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "java-arena-progress.json"; a.click();
+};
+document.getElementById("importBtn").onclick = (e) => {
+  e.preventDefault();
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json";
+  inp.onchange = async () => { try { Store.import(JSON.parse(await inp.files[0].text())); location.reload(); } catch (err) { alert("Not a valid progress file."); } };
+  inp.click();
+};
+render();
+</script>
+</body>
+</html>

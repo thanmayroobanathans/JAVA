@@ -1,0 +1,4 @@
+synchronized method: 1
+AtomicInteger: 1
+synchronized block: 1
+Expected: 1
