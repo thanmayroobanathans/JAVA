@@ -242,7 +242,7 @@ public class Harness {
     }
 
     static File findRoot() {
-        File f = new File(".").getAbsoluteFile();
+        File f; try { f = new File(".").getCanonicalFile(); } catch (IOException e) { f = new File(".").getAbsoluteFile(); }
         while (f != null) { if (new File(f, "problems").isDirectory()) return f; f = f.getParentFile(); }
         return new File(".");
     }
@@ -305,7 +305,8 @@ public class Harness {
                 Thread[] ts = new Thread[group.activeCount() + 8];
                 int k = group.enumerate(ts);
                 for (int i = 0; i < k; i++) {
-                    try { ts[i].interrupt(); ts[i].stop(); } catch (Throwable ignore) { }
+                    ts[i].interrupt();
+                    try { Thread.class.getMethod("stop").invoke(ts[i]); } catch (Throwable ignore) { } // gone in newer JDKs
                 }
             } else if (crash[0] != null) {
                 r.status = "RE";
